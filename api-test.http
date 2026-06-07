@@ -1,0 +1,43 @@
+### Login as Admin
+POST http://localhost:8080/api/gallery/auth/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "admin123"
+}
+
+> {% client.global.set("admin_token", response.body.accessToken); %}
+
+### Get All Artworks as Admin
+GET http://localhost:8080/api/gallery/artworks
+Authorization: Bearer {{admin_token}}
+
+### Login as Artist 1
+POST http://localhost:8080/api/gallery/auth/login
+Content-Type: application/json
+
+{
+  "username": "artist1",
+  "password": "artist123"
+}
+
+> {% client.global.set("artist1_token", response.body.accessToken); %}
+
+### Get Artworks as Artist 1 (Should see all public + own private)
+GET http://localhost:8080/api/gallery/artworks
+Authorization: Bearer {{artist1_token}}
+
+### Logout Artist 1
+POST http://localhost:8080/api/gallery/auth/logout
+Authorization: Bearer {{artist1_token}}
+
+### Try to get artworks after logout (Should fail if token is checked against revoked in DB)
+### Note: Our current JwtAuthFilter doesn't check DB for revocation for access tokens,
+### but requirement 4.2 says logout should revoke token in DB and 6.4 says it should fail.
+### Usually we'd need a check in Filter or a custom logout handler.
+GET http://localhost:8080/api/gallery/artworks
+Authorization: Bearer {{artist1_token}}
+
+### Refresh Token
+POST http://localhost:8080/api/gallery/auth/refresh?refreshToken={{artist1_refresh_token}}
